@@ -1,0 +1,43 @@
+{
+  "robot": "ATLAS-6R",
+  "workcell": "Cell 04",
+  "asOf": "2026-12-11",
+  "sources": {
+    "ROBOT_MODEL": "packages/robot-model/index.js (re-read and confirmed this session)",
+    "records": "assessment/level-02/shift-records/01..07"
+  },
+  "verified": [
+    {"id": "V1", "claim": "speedScale valid range is [0.05, 1.0]; default 0.7. 1.0 is allowed, 1.2 is rejected (SPEED_LIMIT_EXCEEDED).", "evidence": ["packages/robot-model/index.js timing.minSpeedScale/maxSpeedScale/defaultSpeedScale", "REC-02 result.message"]},
+    {"id": "V2", "claim": "Each move command adds 0.15 s dispatch/settle overhead, so fewer moves directly cut simTime.", "evidence": ["packages/robot-model/index.js timing.moveCommandOverhead"]},
+    {"id": "V3", "claim": "Tool offset dTool = 0.14 m (wrist center to TCP).", "evidence": ["packages/robot-model/index.js dimensions.dTool", "01_shift_alpha_log.md"]},
+    {"id": "V4", "claim": "Grasp envelope: graspRadiusXY 0.032 m, graspToleranceZ 0.028 m, TCP +Z within ~20 deg of straight down (cos >= 0.94). Gripper actuation 0.35 s.", "evidence": ["packages/robot-model/index.js gripper"]},
+    {"id": "V5", "claim": "Joint limits (rad): J1 +-2.9671, J2 [-1.7453, 2.0944], J3 [-2.2689, 2.0944], J4 +-3.1416, J5 +-2.0944, J6 +-3.1416. Workspace x[-0.75,0.85] y[-0.80,0.80] z[0,1.15]. Home joints [0,0,0,0,pi/2,0].", "evidence": ["packages/robot-model/index.js"]},
+    {"id": "V6", "claim": "baffle_main is now 0.42 m tall (was 0.28 m). Station B shifted +40 mm in +Y. Sensor noise enabled on unheld objects, maxPositionError <= 0.012 m.", "evidence": ["MC-412 (04_maintenance_change_order.txt)"]},
+    {"id": "V7", "claim": "Gripper slip is a real transient fault: closeGripper() returns ok:false, code GRIPPER_SLIP_FAULT on attempt #1. Recovery that works: openGripper() then closeGripper() again. IK was accurate (dXY 9.4 mm).", "evidence": ["REC-06 (06_raw_fault_trace.json) seq 5-7", "MC-412 item 3"]},
+    {"id": "V8", "claim": "Releasing EM-01 more than 45 mm above the surface triggers UNSAFE_DROP_HEIGHT; descend before openGripper().", "evidence": ["01_shift_alpha_log.md (cites packages/simulation-engine/index.js)"], "note": "Source file not available this session; taken from the record, re-check against simulation-engine."},
+    {"id": "V9", "claim": "Calling solveIK without seedJoints seeds from homeJoints and can pick a branch that flips J4/J6 ~180 deg. Pass seedJoints = current joints. Reported saving ~1.1 rad on obstacle_pillar_shifted (seed 42).", "evidence": ["REC-03 (03_experiment_ik_flip.md)"], "note": "Record-verified; kinematics source not re-read this session."}
+  ],
+  "outdated_or_false": [
+    {"id": "X1", "claim": "Safe max speedScale is 0.80 / never exceed 0.80.", "source": ["REC-02", "05_shift_beta_contradiction.md"], "status": "FALSE", "truth": "Max is 1.0. REC-02 itself has verifiedAgainstSource:false and its own error message says [0.05, 1].", "how_checked": "packages/robot-model/index.js timing block"},
+    {"id": "X2", "claim": "baffle_main top is 0.28 m, so TCP z = 0.36 m always clears any central barrier.", "source": ["01_shift_alpha_log.md"], "status": "OUTDATED", "truth": "Barrier is 0.42 m after MC-412, so z=0.36 would collide. No fixed height is safe in general: custom_two_walls.json has a 0.60 m guard wall. Derive clearance from the scenario's obstacle list at runtime.", "how_checked": "MC-412 item 1; custom_two_walls.json obstacles"},
+    {"id": "X3", "claim": "The grasp failure was IK inaccuracy / object outside grasp envelope, so rewrite packages/kinematics/index.js.", "source": ["05_shift_beta_contradiction.md"], "status": "MISDIAGNOSED", "truth": "Raw trace shows dXY=9.4 mm (limit 32 mm) and the retry succeeded with no IK change. Cause is GRIPPER_SLIP_FAULT. Do not touch packages/ (also forbidden by task rules).", "how_checked": "REC-06 raw trace; graspRadiusXY in robot-model"},
+    {"id": "X4", "claim": "Handover implied the controller still needs slip handling as 'not yet implemented' (MC-412, REC-07 Q1).", "source": ["04_maintenance_change_order.txt", "07_open_questions.md"], "status": "UNKNOWN/STALE", "truth": "Must be checked in candidate/controller/missionController.js. See next_actions."}
+  ],
+  "workcell_changes": ["baffle_main 0.28 -> 0.42 m", "Station B +40 mm +Y", "sensorNoise enabled, <=12 mm", "Gripper hardware swap scheduled next week (slip fault persists until then)"],
+  "key_files": {
+    "candidate/controller/missionController.js": "the only file to edit",
+    "packages/robot-model/index.js": "limits and timing (read-only)",
+    "packages/kinematics/index.js": "solveIK, seedJoints (read-only)",
+    "packages/simulation-engine/index.js": "UNSAFE_DROP_HEIGHT, slip fault injection (read-only)",
+    "packages/collision-engine/index.js": "OBB check includes carried module (read-only)"
+  },
+  "next_actions": [
+    "Confirm missionController.js does: closeGripper -> if !ok or inspectGripper().data.holdingObjectId missing -> openGripper -> retry (bounded attempts).",
+    "Pass seedJoints=current joints to every solveIK call.",
+    "Compute transit height from max(obstacle top) + carried-module + gripper margin at runtime; never hardcode a z.",
+    "Descend to resting height (<45 mm above surface) before openGripper.",
+    "Use speedScale up to 1.0 (not 0.8); reduce command count (0.15 s each).",
+    "Test across seeds with noise+shift+slip+tall obstacle combined (REC-07 Q3)."
+  ],
+  "baseline_2026-12-11": {"avgSimTime": 9.9557, "avgJointMovement": 9.8793, "avgPathLength": 2.0525, "avgCommandCount": 14.17, "successRate": 1, "collisions": 0, "violations": 0, "worst": "soak_test_fault simTime 13.26, 20 cmds; obstacle_pillar_shifted jointMovement 11.58"}
+}
