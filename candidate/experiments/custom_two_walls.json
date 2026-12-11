@@ -1,0 +1,76 @@
+{
+  "id": "custom_two_walls",
+  "name": "Custom — Two Staggered Walls, Shifted Stations",
+  "level": 1,
+  "description": "A 0.42 m partition at the centre plus a taller 0.60 m guard wall on the destination side. Stations are shifted from the public layout, so the planner must pick its own detour.",
+  "workspace": {
+    "xMin": -0.75,
+    "xMax": 0.85,
+    "yMin": -0.80,
+    "yMax": 0.80,
+    "zMin": 0.0,
+    "zMax": 1.15
+  },
+  "initialJoints": [0, 0, 0, 0, 1.5707963267948966, 0],
+  "platforms": [
+    {
+      "id": "source_station",
+      "label": "Source Station A",
+      "role": "source",
+      "position": [0.50, -0.30, 0.02],
+      "size": [0.18, 0.18, 0.04],
+      "yaw": 0
+    },
+    {
+      "id": "destination_station",
+      "label": "Processing Station B",
+      "role": "destination",
+      "position": [0.42, 0.40, 0.02],
+      "size": [0.18, 0.18, 0.04],
+      "yaw": 0
+    }
+  ],
+  "objects": [
+    {
+      "id": "EM-01",
+      "name": "Energy Module 01",
+      "position": [0.50, -0.30, 0.08],
+      "yaw": 0,
+      "size": [0.07, 0.07, 0.08]
+    }
+  ],
+  "destination": {
+    "id": "destination_station",
+    "targetObjectId": "EM-01",
+    "position": [0.42, 0.40, 0.08],
+    "surfaceZ": 0.04,
+    "tolerance": 0.025,
+    "zTolerance": 0.012,
+    "yawTolerance": null
+  },
+  "obstacles": [
+    {
+      "id": "equipment_barrier",
+      "type": "box",
+      "position": [0.46, 0.0, 0.21],
+      "size": [0.22, 0.08, 0.42],
+      "yaw": 0
+    },
+   {
+  "id": "guard_wall",
+  "type": "box",
+  "position": [0.58, 0.17, 0.30],
+  "size": [0.08, 0.16, 0.60],
+  "yaw": 0
+}
+  ],
+  "sensorNoise": {
+    "enabled": false,
+    "maxPositionError": 0,
+    "maxYawError": 0
+  },
+  "faultInjection": {
+    "enabled": false,
+    "gripperSlipAttempts": 0
+  }
+}
